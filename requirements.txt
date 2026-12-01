@@ -1,0 +1,9 @@
+mediapipe==1.2.3
+opencv-contrib-python==5.1.0.95
+numpy==2.5.5
+torch==2.15.0
+scikit-learn==1.9.1
+joblib==1.6.0
+matplotlib>=3.7
+gdown>=5.1
+pyttsx3>=2.90

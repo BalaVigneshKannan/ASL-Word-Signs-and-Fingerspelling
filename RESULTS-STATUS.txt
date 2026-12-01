@@ -1,0 +1,47 @@
+WHAT THIS UPDATED PROJECT CAN REPRODUCE
+
+1. NEW WORD TEST: REPRODUCIBLE FROM INCLUDED REAL RECORDINGS
+   - 63 keypoint NPZ files, three per word; complete frozen manifest.
+   - Released frozen model and decoder; no retraining or changed thresholds.
+   - 35/63 exact outputs = 55.6%, Wilson 95% CI 43.3-67.2%, WER 44.4%.
+   - predictions.csv, confusion_matrix.csv and source/model hashes included.
+   - Known-boundary keypoint replay; not live end-to-end accuracy.
+   Command: python reproduce_main_results.py --out results/main_results_reproduction
+   This writes a REVISED main word-results table, including a clearly labelled
+   constant-word reference baseline. It does not recreate the old complete Table 3.
+
+2. RECONSTRUCTED DECODER STUDY: REPRODUCIBLE SYNTHETIC EXPERIMENT
+   - Fixed seeds, source, configuration, per-seed CSVs and output digests included.
+   - New Figure 3 and Table 5 plus threshold and confidence ablations.
+   - Two full numerical runs matched all six result CSVs.
+   Command: python decoder_study.py --out results/decoder_reproduction
+   Check: python compare_studies.py results/decoder_study results/decoder_reproduction
+   The original lost simulator is not recovered; new numbers replace its old claims.
+
+3. ORIGINAL 52-CLIP TEST: LOST, NOT REPRODUCED
+   The 67.3% claim and its old interval must be removed from the revised paper.
+   The included 63-clip test is a replacement experiment, not a recovered original.
+
+4. HISTORICAL LETTER SVM/RF/MLP: SAVED LOGS ONLY
+   Reported accuracies 94%, 100%, 100% are present in a historical log.
+   Original letter recordings, split records and baseline model files are absent.
+   The shipped letters_robust.joblib is a different final letter model and is not
+   the three baseline checkpoints. These scores cannot be revalidated from this ZIP.
+   Mark them historical or move them to a separate historical/supplementary table.
+
+5. HISTORICAL HOW2SIGN: SAVED LOG AND CHECKPOINT
+   Best validation WER 96.39% is present in a historical log.
+   Evaluation keypoints and the exact original evaluation split are not included.
+   A download/training script is supplied, but the old number has not been rerun
+   by this update. Copying its log value is not experimental reproduction.
+
+6. REMAINING ASSESSMENT WORK
+   - Verify the combined live demo on the team's own presentation laptop.
+   - Confirm whether the physical test signer was absent from training.
+   - The planned signer-disjoint SVM/MLP/TCN word comparison remains uncompleted.
+   - Updated main and supplementary PDFs and editable LaTeX sources are now
+     included under paper/. Both documents use the replacement evidence.
+
+The missing-word-test-data and missing-simulator-script issues now have explicit
+replacement evidence. Full reproduction of all OLD paper rows remains limited
+by missing historical data. The revised main word table is the reproducible scope.

@@ -1,0 +1,32 @@
+THIRD-PARTY NOTICES
+
+ASLNow isolated-fingerspelling dataset
+Publisher: Sidney Trzepacz (sid220 / Sid220)
+Dataset: https://huggingface.co/datasets/sid220/asl-now-fingerspelling
+Dataset card: https://huggingface.co/datasets/sid220/asl-now-fingerspelling/blob/main/README.md
+Publisher project: https://github.com/Sid220/asl-now
+Publisher licence: https://github.com/Sid220/asl-now/blob/main/LICENSE
+Licence checked: 1 December 2026
+
+The publisher's dataset card explicitly identifies the dataset as MIT-licensed.
+The publisher's project README independently identifies that same dataset and
+licence. The project's copyright and permission notice are retained verbatim in
+licenses/ASLNow-MIT.txt. Retain that notice with redistribution.
+
+The team's letter-model training script describes using local recordings plus an
+ASLNow landmark pack. The retained locally trained model is:
+  How2Sign Training/asl_project/models/letters_robust.joblib
+  SHA-256: d9aff2d4020f4f5cf95effb6769db1f9889b4760e6bfcdd20dbff2f1f6586330
+This is the team's model, not the publisher's separately released pretrained model.
+The MIT dataset permission is the basis for retaining ASLNow-derived assets with
+the upstream notice; this file does not relicense the whole project under MIT.
+The original packed training input and exact dataset revision were not retained.
+Consequently this review verifies the published ASLNow licence, but cannot verify
+the original pack byte-for-byte or independently establish its complete lineage.
+The raw ASLNow training pack is not distributed in this repository. All existing
+trained weights, training-history figures and other derived assets are retained.
+
+Other components retain their separate terms. The existing project documentation
+identifies ASL Citizen (Microsoft Research non-commercial terms), WLASL (C-UDA,
+academic), How2Sign (CC BY-NC 4.0) and MediaPipe (Apache 2.0). The ASLNow MIT notice
+does not replace those terms or the rights associated with the team's recordings.
