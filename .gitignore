@@ -1,0 +1,25 @@
+.venv/
+__pycache__/
+*.pyc
+*.tmp
+.pytest_cache/
+
+# Local environments and editor/private configuration
+venv/
+.env
+.env.*
+.DS_Store
+.idea/
+.vscode/
+# New reproduction outputs, not the supplied original evidence
+results/*reproduction*/
+results/*_quick/
+# Local LaTeX build products; keep all .tex/.bib/.sty/.pdf sources
+paper/latex/**/*.aux
+paper/latex/**/*.bbl
+paper/latex/**/*.blg
+paper/latex/**/*.brf
+paper/latex/**/*.log
+paper/latex/**/*.out
+paper/latex/**/*.xdv
+paper/latex/**/*.synctex.gz
