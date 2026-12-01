@@ -1,0 +1,2 @@
+# Preserve exact bytes: model, recording and inference audits use SHA-256.
+* -text
