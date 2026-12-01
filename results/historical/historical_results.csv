@@ -1,0 +1,5 @@
+experiment,metric,logged_percent,evidence,status
+Letters SVM,accuracy,94.0,letters_results.txt,HISTORICAL LOG ONLY - original recording data absent
+Letters RF,accuracy,100.0,letters_results.txt,HISTORICAL LOG ONLY - original recording data absent
+Letters MLP,accuracy,100.0,letters_results.txt,HISTORICAL LOG ONLY - original recording data absent
+How2Sign CTC,validation WER,96.39,how2sign_results.txt,HISTORICAL LOG ONLY - original evaluation data/split absent

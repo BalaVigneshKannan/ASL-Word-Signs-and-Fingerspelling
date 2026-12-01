@@ -1,0 +1,238 @@
+\documentclass[10pt,twocolumn,letterpaper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[pagenumbers]{cvpr}
+\input{preamble}
+\definecolor{cvprblue}{rgb}{0.21,0.49,0.74}
+\usepackage[pagebackref,breaklinks,colorlinks,allcolors=cvprblue]{hyperref}
+\usepackage{amsmath,amssymb,booktabs,graphicx,multirow,array}
+\def\confName{CVPR}
+\def\confYear{2027}
+
+\title{Reading ASL Word Signs and Fingerspelling from a Laptop Webcam:\\
+A Small MediaPipe and Temporal-ConvNet Pipeline and What Its Runs Show}
+\author{Bala Vignesh Kannan \quad Aaliya Shaikh \quad Anantha Krishnan \quad Benjamin Kurien Philip\\
+Team 05, BITS F459 Computer Vision\\
+BITS Pilani, Dubai Campus\\
+{\tt\small \{f20230386, f20240144, f20240128, f20240106\}@dubai.bits-pilani.ac.in}}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Most ASL tools available which are camera based only recognize the fingerspelled letters, therefore requiring the signer to spell all words. We created a very small pipeline that reads whole word signs into a sentence, using a regular laptop computer. It uses MediaPipe to track the hands and upper body, converts each frame into 237 numbers relative to the body, classifies 40-frame windows using a temporal ConvNet of 333,590 weights, and writes words using a fixed decoding rule (with the remaining words being fingerspelled). We saw some of the previous work reviewed above, which did not include a comparison of held out accuracy, CPU cost and impact of the decoding rule side by side for a model this size, so we report all three. On a new test set comprising 63 recorded clips, landmark replay with known clip boundaries was able to write the same word for 35 (55.6\%) of the clips. Archived CPU measurement shows the network to be around 1.6\,ms per window, and the archived training log for How2Sign shows the word error rate to be 96.4\%. A recreated and repeatable simulation is presented that demonstrates the relationship between decoder thresholds and the number of words missing and substituted or inserted.
+\end{abstract}
+
+\section{Introduction}
+ASL is a language in itself, all with its own grammar; the portion of ASL that is used for names, places and words not represented in ASL is called fingerspelling. A tool that only reads letters requires the signer to spell each word, which is not the way people sign. We have worked on a fingerspelling recogniser as part of our Term-I proposal. Following the Term-I review, we were requested to read word signs within a sentence as well, so it was decided that the project would become a two-part one: a small set of word signs; and fingerspelling for the rest.
+
+The difficulty is with the data, not the camera. There are now large sets of ASL signs as well as sets of continuous signs with English translations (How2Sign~\cite{duarte2021how2sign}) and sets of signs for fingerspelling. The best recent models are RGB video, self-supervised pre-training on hundreds or thousands of hours, or language models~\cite{gueuwou2025shubert,jang2025lost,li2025unisign,wong2025signrep} and are tested offline on a GPU. Keypoint models are lightweight~\cite{esteban2026optimizing,li2025kdmslrt,nguyen2025signbart} but fixed test splits are evaluated on a clip-by-clip basis. Even the webcam systems developed in the past two years classify each sign individually, and leave sentences as future work~\cite{farhan2026dynamic,kamble2025slrnet}. None of the works that we reviewed (Table~\ref{tab:related}) report what happens after the classifier, when the guesses that are made, one by one, need to be presented on a screen as a sentence. That is, to our knowledge, no prior work has measured, for one pose model with several hundred thousand weights on a laptop CPU, the performance of a closed vocabulary of ASL word signs as compared to a sentence-level model trained on continuous ASL keypoints, and how the transformation from window prediction to word changes what is displayed.
+
+This paper presents what we constructed and what our runs demonstrate. Our contributions are:
+\begin{enumerate}
+\item A webcam pipeline which incorporates MediaPipe hand and pose landmarks, a 237-dimensional body-relative feature, a dilated temporal ConvNet with 333,590 weights and a fixed sentence decoder, which resorts to fingerspelling for words outside its 21 signs.
+\item A recorded-landmark test, which is reproducible: 35 of 63 word clips yields the expected output, with a 95\% confidence interval of 43.3--67.2\%. Previous letter results are archived separately.
+\item An archived negative result -- in a CTC model training with How2Sign keypoints, the WER validation remained at 96.4\%, and output words were collapsed to a few words, therefore, a closed vocabulary is used for the final system.
+\item A simulated controlled study with fixed seeds of the released sentence decoder for quantifying the error trade-offs under explicit synthetic probability and confidence assumptions.
+\end{enumerate}
+
+\section{Related Work}
+We use two ASL word-level datasets: WLASL~\cite{li2020wlasl} (2,000 word-level sign classes) and ASL Citizen~\cite{desai2023aslcitizen} (83,399 webcam videos of 2,731 signs from 52 signers, with signers unseen during training). Both are now common testbeds for recent models~\cite{gueuwou2025shubert,wong2025signrep} and are the datasets we import. Keypoint models that have been recently developed on such data are quite accurate. SignBart~\cite{nguyen2025signbart} applies the $x$ and $y$ coordinates of the skeleton as separate inputs to a 749,888-parameter model for their recognition, while MSKA~\cite{guan2025mska} runs four attention streams on keypoints for recognition and translation, and HyperSign~\cite{guo2026hypersign} uses hypergraphs to model hand, face and body movements together. The closest to our feature step are Esteban-Romero et al.~\cite{esteban2026optimizing} who demonstrate the importance of centring and scaling the landmarks and compare a 2.6\,M-weight BiLSTM with a 2.2\,M-weight transformer, but do not report on timing and report a peak accuracy of 67.8\% for WLASL100. None of these are applicable to the judgment of the clip of a sign following another sign.
+
+\paragraph{Pre-trained sign representations.} SignRep~\cite{wong2025signrep} pre-trains a video transformer on YouTube sign videos and uses pose only to build its training targets, and SHuBERT~\cite{gueuwou2025shubert} learns from about 1,000 hours of ASL video with separate hand, face and body streams; both improve recognition on ASL Citizen and WLASL. SignRep does not report inference cost, and both models are far larger than what runs next to a webcam on a laptop, which is the setting we care about.
+
+\paragraph{Webcam systems with MediaPipe.} SLRNet~\cite{kamble2025slrnet} feeds MediaPipe Holistic landmarks to a CNN-LSTM for 26 letters and 10 words and reports 86.7\% validation accuracy and 78\,ms per frame, but it does not describe its split or its signers. Farhan et al.~\cite{farhan2026dynamic} classify 24 dynamic signs with a 440k-weight LSTM on angle and distance features and reach 98\% on 720 test clips, but all 3,600 videos come from one signer and no timing is given. Both stop at single signs and name sentence-level output as future work, which is where our project starts.
+
+\paragraph{Continuous recognition and translation.} Sentence-level models are trained with connectionist temporal classification (CTC) or with sequence-to-sequence decoders, and newer work tries to move past CTC's limits~\cite{cha2026openfs}. CLIP-SLA~\cite{alyami2025clipsla} adapts a pre-trained CLIP image encoder to continuous recognition, Haque et al.~\cite{haque2025signer} target the drop in accuracy on new signers, and KD-MSLRT~\cite{li2025kdmslrt} distils an RGB model into a MediaPipe-landmark student and reports WER together with FLOPs, all on Chinese and German data. For ASL, How2Sign~\cite{duarte2021how2sign} is the usual benchmark: Uni-Sign~\cite{li2025unisign} pre-trains on 1,985 hours of news signing, SAGE~\cite{low2025sage} cuts the number of visual tokens passed to the translator, and Jang et al.~\cite{jang2025lost} add context and a large language model. These works show that continuous signing needs large paired data and large models, which a class project does not have.
+
+\paragraph{Fingerspelling.} FSboard~\cite{georg2025fsboard} collected 3.2 million characters from 147 Deaf signers on phones and fine-tuned ByT5-Small on MediaPipe Holistic landmarks, reaching 11.1\% character error rate on unseen signers and phrases. OpenFS~\cite{cha2026openfs} detects the signing hand implicitly and replaces CTC with a monotonic alignment loss, and Chan et al.~\cite{chan2026bsl} locate and read BSL fingerspelling inside continuous signing. None of these reads word signs and letters in the same sentence.
+
+\paragraph{Tracking and temporal models.} MediaPipe\footnote{MediaPipe: \url{https://ai.google.dev/edge/mediapipe}} gives 21 points per hand and 33 body points in real time on a CPU, and it is the common front end of the lightweight systems above~\cite{farhan2026dynamic,georg2025fsboard,kamble2025slrnet,li2025kdmslrt}. Most of them model time with LSTMs~\cite{esteban2026optimizing,farhan2026dynamic,kamble2025slrnet} or transformers~\cite{nguyen2025signbart}; we use a temporal ConvNet with dilated 1D convolutions instead, because it is small, fast on a CPU and easy to train on few clips.
+
+\paragraph{The gap.} Table~\ref{tab:related} puts the five closest works next to ours. Each one measures recognition quality on clips, and a few report compute, but none of them follows the prediction through to the sentence a user would actually read, and none places a closed-vocabulary word model next to a sentence-level model built from the same kind of keypoints. The two webcam systems closest to ours~\cite{farhan2026dynamic,kamble2025slrnet} say as much when they list sentences as future work. That is the gap this paper tries to fill, at the small scale a student team can manage.
+
+\begin{table*}[t]
+\centering\small\setlength{\tabcolsep}{4.4pt}
+\begin{tabular}{@{}p{2.2cm}p{1.9cm}p{3.3cm}p{3.0cm}p{3.0cm}p{2.5cm}@{}}
+\toprule
+Work & Task & Data & Model & What is measured & What is not\\
+\midrule
+SLRNet~\cite{kamble2025slrnet} & letters + 10 words & own webcam clips, signers not stated & MediaPipe + CNN-LSTM & validation accuracy, time per frame & split and signers, sentence output\\
+Farhan et al.~\cite{farhan2026dynamic} & 24 dynamic signs & 3,600 webcam videos, one signer & MediaPipe + LSTM & accuracy on 720 test clips & new signers, timing, sentence output\\
+Esteban-Romero et al.~\cite{esteban2026optimizing} & isolated signs & AVASAG100, WLASL100 & ViTPose + BiLSTM or transformer & accuracy and F1, normalisation ablation & timing, sentence output\\
+KD-MSLRT~\cite{li2025kdmslrt} & continuous signs & CSL and PHOENIX corpora & distilled landmark model & WER, FLOPs & ASL, live webcam test\\
+FSboard~\cite{georg2025fsboard} & fingerspelling & 3.2M characters, 147 signers & MediaPipe + ByT5-Small & CER on unseen signers & word signs\\
+\midrule
+This work & words + letters & public clips + webcam, 21 signs & 237-d pose + 0.33M TCN & landmark-replay accuracy, CPU time, synthetic decoder errors & large vocabulary, signer-disjoint word test\\
+\bottomrule
+\end{tabular}
+\caption{The closest works on the axes that define our gap. The last column is what each paper leaves unmeasured; for our own work it lists what we could not measure (Sec.~\ref{sec:limits}).}
+\label{tab:related}
+\end{table*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[trim=56 299 57 297,clip,width=\textwidth]{c1.pdf}
+\caption{The pipeline. (a) A webcam frame. (b) Frozen MediaPipe landmarkers give 21 points per hand and 11 upper-body points. (c) A fixed feature step centres everything on the shoulders and stacks 40 frames; the heat-map is the real $40{\times}237$ network input that our feature code computes for the drawn motion, z-scored with the statistics stored in the trained model. (d) The temporal ConvNet is the only part trained on our word clips. (e) A fixed rule turns smoothed window probabilities into words; other words are fingerspelled. The signer drawing is an illustrative stand-in; no interface screenshot is used.}
+\label{fig:pipeline}
+\end{figure*}
+
+\section{Method}
+\paragraph{Input.} The input is the laptop webcam stream $I_1,\dots,I_T$ at about 30 frames per second and $640{\times}480$ pixels. Nothing in the pipeline looks at pixels after the landmark step, so the background and the signer's clothing never reach the classifier.
+
+\paragraph{Landmark tracking (frozen).} For every frame the MediaPipe Hand Landmarker returns up to two hands $H^r_t, H^l_t \in \mathbb{R}^{21\times 3}$ with a left/right label, and the Pose Landmarker (lite) returns 33 body points, of which we keep 11: nose, eyes, mouth corners, shoulders, elbows and wrists. Both models are used as downloaded and are never updated. A left-handed signer is handled by mirroring all points so that the dominant hand always lands in the same slot.
+
+\paragraph{Body-relative features (fixed).} Let $c_t$ be the midpoint of the two shoulders and $s_t$ the shoulder width. Every body point $q$ is mapped to $(q-c_t)/s_t$, so the feature does not change when the signer moves closer to the camera or sits off-centre. Each hand slot contributes 92 numbers: a present flag, the palm centre and the hand size relative to the body, and 88 shape values computed after centring the hand on its wrist and dividing by its palm size (63 joint coordinates, 15 joint angles and 10 fingertip distances). With the 22 pose values and 3 values for the vector between the palms, a frame gives $f_t\in\mathbb{R}^{209}$. We append the frame-to-frame change of the pose, both palm positions and the palm-to-palm vector, $\Delta_t\in\mathbb{R}^{28}$, so each frame becomes $x_t=[f_t,\Delta_t]\in\mathbb{R}^{237}$. The classifier sees the window $X_t=[x_{t-39},\dots,x_t]$, about 1.3\,s, z-scored with the training mean and standard deviation. This block has no learned weights.
+
+\paragraph{Temporal ConvNet (trained).} A $1{\times}1$ convolution maps 237 channels to 128, followed by three residual blocks with two dilated convolutions each (kernel 3, dilation 1, 2 and 4, batch norm, ReLU, dropout 0.2). The receptive field is 29 frames, so every output position sees about one second of motion. The time axis is reduced by concatenating its mean and its maximum (256 values), and a linear layer gives probabilities $p_t\in\Delta^{21}$ over 21 signs and REST. The network has 333,590 weights and needs 13.0\,M multiply-adds per window. It is trained with label-smoothed cross-entropy,
+\begin{equation}
+\mathcal{L}(\theta)=-\frac{1}{N}\sum_{i=1}^{N}\sum_{k=1}^{K}\Big[(1-\epsilon)\,\mathbf{1}[k=y_i]+\frac{\epsilon}{K}\Big]\log p_\theta(k\mid X_i),
+\label{eq:loss}
+\end{equation}
+with $K=22$ and $\epsilon=0.1$, using AdamW (learning rate $2{\times}10^{-3}$, weight decay $10^{-4}$, cosine schedule, batch 128, the script default of 30 epochs). Training windows are cut every 3 frames from 60-frame clips, and a window needs at least 20 frames with a visible hand unless it is a REST clip. Each clip is also used three more times with augmentation that imitates a different person: each finger and the palm get their own length factor ($\pm10\%$ and $\pm8\%$), the hand is turned by up to $18^\circ$ in 3D, the whole body is rotated ($\pm8^\circ$), scaled (0.9--1.1), shifted and jittered, and the clip is resampled to 0.8--1.25 times its speed. Finally, windows built from the end of one sign joined to the start of another sign by the same signer are labelled REST, so that a window that straddles two signs is not read as a third sign.
+
+\paragraph{Sentence decoder (fixed).} The decoder smooths the probabilities with an exponential moving average, $\bar p_t=0.35\,p_t+0.65\,\bar p_{t-1}$. A word $w$ is written at once if $\bar p_t(w)\ge 0.85$ for 12 consecutive frames. Otherwise the decoder collects a segment, the stretch between two moments where REST is the top class or the hands are out of view, and at the end of the segment writes
+\begin{equation}
+\hat w=\arg\max_{w\neq\text{REST}}\ \frac{1}{|S|}\sum_{t\in S}\bar p_t(w)\quad\text{if this mean}\ge 0.45.
+\label{eq:segment}
+\end{equation}
+The same word is not written twice in a row inside one segment. All four numbers were set by hand and are not learned.
+
+\paragraph{Fingerspelling mode.} For names and other words outside the vocabulary the user switches to letter mode. A letter classifier reads a 15-frame clip of the signing hand: 42 values for the average wrist-centred hand shape over the middle of the clip, and 32 values for the paths of the index and little fingertips, which is what separates J and Z from I and D. A letter is typed when the same confident prediction ($p\ge0.55$) holds for 8 frames, and lowering the hand for about a second ends the word.
+
+
+
+\section{Experimental Setup}
+\paragraph{Data.} Table~\ref{tab:data} lists the data recorded in the saved training metadata and the new word test. The word model uses 256 clips of the 21 signs and REST, imported from ASL Citizen and WLASL videos and from our own webcam, which is about 12 clips per class. The 21 signs (HELLO, THANK-YOU, PLEASE, SORRY, YES, NO, HELP, MY, NAME, YOU, I, WHAT, GOOD, WANT, EAT, DRINK, LOVE, STUDY, NOODLES, BOOK, MORE) were chosen because they are visually distinct and make short sentences such as ``HELLO MY NAME \dots''. Videos are resampled to 30 fps and run through the same MediaPipe models as the live demo, so training and test features come from the same tracker. The first letter classifiers use about 250 of our own recordings of A--Z, of which a stratified 20\% (50 clips) is held out by recording, so augmented copies of a test clip never appear in training. The shipped letter MLP is retrained on our recordings plus the public ASLNow landmark pack, 8,929 rows after augmentation, 26 letters and REST; J and Z come from our own recordings only, because they need motion. For the sentence-level model we used the validation split of How2Sign with its English sentences, split 90/10 for training and validation, and a vocabulary of the 1,000 most frequent words. The original training recordings and exact evaluation inputs for the letter and How2Sign runs are not included in the release.
+
+\paragraph{New word test.} The original 52-clip test records were lost, so we replace that result with 63 newly saved clips: three trials for each of the 21 signs, under one stored signer ID, \texttt{new\_person\_01}. The trained checkpoint and released inference settings were frozen; no training was run. We replay each clip's landmarks through the feature extractor, recogniser and decoder, resetting the state between clips and explicitly flushing at the known clip boundary. All 63 planned trials were retained, with no logged aborted captures or zero-hand clips. A different stored ID does not establish a physically unseen signer; original training clips are unavailable to independently check overlap.
+
+\begin{table}[t]
+\centering\footnotesize\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}llll@{}}
+\toprule
+Source & IDs & Use & Licence\\
+\midrule
+ASL Citizen~\cite{desai2023aslcitizen} & 27 & word clips & MSR, non-comm.\\
+WLASL~\cite{li2020wlasl} & 20 (16) & word clips & C-UDA, academic\\
+Own webcam & 1 & REST clips & own recordings\\
+\multicolumn{4}{@{}l}{Word model total: 256 clips, 22 classes, 48 source IDs}\\
+\midrule
+Own webcam & -- & $\approx$250 letters & own recordings\\
+ASLNow pack & -- & letters (not J, Z) & see source\\
+How2Sign~\cite{duarte2021how2sign} & -- & val.\ keypoints & CC BY-NC 4.0\\
+\midrule
+New webcam test & 1 & 63 word clips & own recordings\\
+\bottomrule
+\end{tabular}
+\caption{Historical training data and the new word test. Training IDs are stored with the word model; four WLASL IDs appear twice with different letter case, so the 20 names stand for 16 people. The released test clips contain landmarks, not video.}
+\label{tab:data}
+\end{table}
+
+\paragraph{Baselines.} The archived letter experiment compares an RBF support vector machine (calibrated, $C=10$), a random forest (400 trees) and an MLP (256 and 128 units) on the same features and split; the shipped letter MLP is a smaller one (128 and 64 units, 19,611 weights) trained on the larger set above. The historical How2Sign comparison uses a TCN with five dilated blocks (96 channels, 412,170 weights) trained with CTC to output English words directly; its task and data differ from our word test. For the new test we add a constant HELLO output, the first frozen vocabulary label, as a descriptive reference chosen after collection, not a trained baseline. For the decoder we compare the release rule with a per-frame argmax, an argmax that keeps a word only if it lasts at least 8 frames, and the release rule with its segment path switched off.
+
+\paragraph{Metrics.} Exact-word rate is the share of recorded clips whose complete replay output is exactly the expected single word; missing or multiple outputs are failures. Letter accuracy is the share of held-out letter clips whose top class is correct. For both we give a clip-level 95\% Wilson score interval; this does not measure uncertainty across new signers. WER is $(S+D+I)/N$, where $S$, $D$ and $I$ are the substitutions, deletions and insertions in the Levenshtein alignment between output and reference words and $N$ is the number of reference words; for How2Sign the output is the greedy CTC path with repeats merged and blanks removed. Cost is the number of weights, the multiply-adds per window, and archived median (p50) and 95th-percentile (p95) CPU time per call at batch size 1.
+
+\paragraph{Compute.} Every model here is small enough to train without a GPU. Table~\ref{tab:cost} retains the original timings: the development laptop row is saved in the training-script report; the other rows were reported on a 2.1\,GHz Xeon cloud CPU limited to one thread. These benchmarks were not rerun for this revision, and the cloud timing traces are unavailable.
+
+\paragraph{Reproducibility.} From the repository root, \texttt{python reproduce\_main\_results.py} reruns Table~\ref{tab:main} using the included 63 landmark clips, frozen weights and decoder, and checks predictions against the saved evidence. \texttt{python decoder\_study.py -{}-out results/decoder\_reproduction} regenerates Fig.~\ref{fig:decoder} and Table~\ref{tab:seg} with five fixed seeds. The manifest, per-clip outputs, hashes and confusion matrix are included. Earlier letter and How2Sign logs are archived separately; their experiments cannot be rerun from this release without the missing original inputs. The new word test replaces the lost 52-clip result, and the new simulator replaces the lost decoder script; neither recovers the original records.
+
+\begin{table}[t]
+\centering\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Method & $N$ & Exact (\%) & 95\% CI & WER (\%)\\
+\midrule
+Constant HELLO & 63 & 4.8 & 1.6--13.1 & 95.2\\
+TCN + decoder & 63 & 55.6 & 43.3--67.2 & 44.4\\
+\bottomrule
+\end{tabular}
+\caption{Reproducible results on the new 63-clip word test, using landmark replay with known boundaries. Exact output is 35/63 for the frozen TCN and released decoder and 3/63 for the constant reference. CI is a clip-level Wilson interval. Historical letter and How2Sign results are discussed separately.}
+\label{tab:main}
+\end{table}
+
+\begin{table}[t]
+\centering\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Component & Weights & MACs & p50 & p95\\
+ & & & (ms) & (ms)\\
+\midrule
+Word TCN, laptop & 333,590 & 13.0\,M & 1.62 & 2.20\\
+Word TCN, cloud CPU & 333,590 & 13.0\,M & 1.55 & 2.03\\
+Features, 1 frame & 0 & -- & 0.44 & 0.48\\
+Decoder, 1 frame & 0 & -- & 0.004 & 0.004\\
+Letter MLP & 19,611 & -- & 0.21 & 0.25\\
+How2Sign TCN, 75 fr. & 412,170 & -- & 2.43 & 2.69\\
+\bottomrule
+\end{tabular}
+\caption{Archived size and CPU time per call at batch size 1, not rerun in this revision. The laptop row comes from the training report; the other rows were reported on one thread of a 2.1\,GHz Xeon. MediaPipe tracking is excluded (Sec.~\ref{sec:limits}). File sizes: word TCN 1.3\,MB, letter MLP 219\,KB.}
+\label{tab:cost}
+\end{table}
+
+\section{Results}
+\paragraph{Word signs.} Table~\ref{tab:main} gives the new main result: 35 of 63 replayed clips produced exactly the expected word, an exact-word rate of 55.6\% (95\% Wilson interval 43.3--67.2\%). Replay WER was 44.4\%: 7 substitutions, 18 deletions and 3 insertions over 63 reference words. The constant HELLO reference scores 4.8\% exact output. WHAT emitted BOOK in all three trials, and WANT emitted no word in all three. NAME, GOOD and MORE were also 0/3; HELLO, YES, HELP, DRINK, STUDY and BOOK were each 3/3. Per-clip predictions and the complete confusion matrix are saved. These are known-boundary landmark-replay results, not live end-to-end accuracy or evidence of generalisation across unseen people.
+
+\paragraph{Letters (archived).} The saved log reports 47/50 for the SVM (94.0\%; 95\% CI 83.8--97.9\%) and 50/50 for both the random forest and MLP (100\%; CI 92.9--100\%). SVM errors involve P and Q, the two letters signed with the hand pointing down, with errors appearing in the G and Y predictions. These results use the same signers and sessions as training and are optimistic for new users. The original recordings and baseline checkpoints are unavailable, so these experiments were not rerun; the shipped letter MLP is a different model trained on the larger set described above.
+
+\begin{figure}[t]
+\centering
+\includegraphics[trim=190 338 191 339,clip,width=\columnwidth]{c2.pdf}
+\caption{How the How2Sign CTC model fails, from 40 validation examples in the archived training log, not a new run. (a) Outputs are much shorter than the references (152 vs.\ 609 words). (b) 43\% of output words are $\langle$unk$\rangle$ and ``drawn'' appears 24 times.}
+\label{fig:h2s}
+\end{figure}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{c3.pdf}
+\caption{Reconstructed decoder study with simulated probabilities (5 fixed seeds $\times$ 200 sentences per setting; bands show one sample standard deviation). (a) Hands-down gaps. (b) Visible short transitions. Run-length, commit-only and full-release decoders receive identical streams. Frame-argmax results are supplied in the CSV rather than plotted here. (c) Substitutions, deletions and insertions per 100 reference words at 63.8\% mean window-target accuracy in (a). These are synthetic results, not measured webcam recognition.}
+\label{fig:decoder}
+\end{figure*}
+
+\paragraph{Cost.} The archived measurements in Table~\ref{tab:cost} put features, network and decoder together at about 2\,ms per call, below the 33\,ms budget of a 30 fps camera, and the two reported word-TCN medians agree to within 0.1\,ms. These component timings exclude MediaPipe and capture/display overhead, so they do not establish end-to-end camera-to-text latency.
+
+\paragraph{The sentence-level baseline (archived).} The How2Sign log records a best validation WER of 96.4\% after the first epoch, with no later improvement. The checkpoint and log are retained, but the exact evaluation inputs are missing, so this experiment was not rerun. Figure~\ref{fig:h2s} shows its failure pattern. On the 40 printed validation sentences, the outputs contain 152 words against 609 in the references, 18 of the 40 outputs are a single $\langle$unk$\rangle$, and only two different real words (``they'' and ``it'') appear in the sentence they were meant to match. This suggests collapse onto frequent outputs rather than reliable recognition. Part of this is the vocabulary: 16\% of the reference words were outside the 1,000-word list and became $\langle$unk$\rangle$ before training. The limited data and missing word timing are plausible contributors, consistent with how hard How2Sign is even for large models~\cite{jang2025lost}, but this run does not isolate their effects. It motivated the final system's closed vocabulary.
+
+\paragraph{The decoder.} The word test scores isolated clips, so it cannot show sentence-level behaviour. Because the original simulation script was lost, we reconstructed a study of the exact released decoder; Fig.~\ref{fig:decoder} and Table~\ref{tab:seg} report new results. Each of five fixed seeds generates 200 sentences per condition and noise level, with 3--5 signs of 36--54 frames and no identical adjacent labels. Signs have either 12--18-frame hands-down gaps or 4--8-frame visible transitions, with 40 REST frames before and after each sentence. For each causal 40-frame window, a word is the target only if it fills at least 60\% of the window; otherwise the target is REST. The synthetic base distribution is $0.9$ times the window class fractions plus $0.1/22$ per class, with transition windows mapped to REST. Each word has probability $1/7$ of a fixed wrong-class swap within a sentence. Stationary AR(1) logit noise ($\rho=0.9$) is swept over standard deviations $0,0.5,\dots,4$. Window-target accuracy includes all frames, including REST boundaries; it is not accuracy on the current sign alone. WER pools edit counts within each seed; we report means and sample standard deviations across seeds.
+
+At 63.8\% mean window-target accuracy with hands-down gaps, full release gives $51.4\pm1.5$\% WER and the run-length baseline $51.5\pm0.6$\%; the difference in means is small relative to seed variation. Commit-only gives $95.1\pm0.2$\%, and frame argmax $665.6\pm22.8$\%, because flicker creates insertions. With visible transitions at 62.3\% accuracy, release gives $50.6\pm2.2$\% WER versus $50.7\pm1.7$\% for run-length. These runs do not support the original claim of a large WER gap between those methods. Table~\ref{tab:seg} shows the threshold trade-off: lowering the segment threshold from 0.45 to 0.35 changes WER from 51.4\% to 48.0\%. Sweeping the commit threshold from 0.65 to 0.95 changes continuous-condition WER from 48.9\% to 50.9\% at the same sampled noise level.
+
+The pure-window probability $0.9+0.1/22=0.904545$ is a label-smoothed training target, not an upper bound on a trained network's confidence. As a synthetic confidence ablation, we temperature-scale the same logits to make a clean pure window reach $p=0.99$, without changing instantaneous argmax predictions. Release WER becomes $47.9\pm0.8$\% with gaps and $44.9\pm2.7$\% with visible transitions at the sampled settings above. This measures sensitivity to the simulated confidence scale; it does not validate the real classifier's calibration or imply that label smoothing inevitably prevents fast commits.
+
+\begin{table}[t]
+\centering\small
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Threshold & S & D & I & WER & SD\\
+\midrule
+0.25 & 27.4 & 7.3 & 16.9 & 51.5 & 2.0\\
+0.35 & 22.4 & 18.5 & 7.1 & 48.0 & 1.1\\
+\textbf{0.45} & 15.5 & 33.9 & 2.1 & 51.4 & 1.5\\
+0.55 & 9.0 & 51.5 & 0.4 & 60.9 & 1.3\\
+0.65 & 4.6 & 69.0 & 0.1 & 73.6 & 1.7\\
+\bottomrule
+\end{tabular}
+\caption{Reconstructed segment-threshold sweep for Fig.~\ref{fig:decoder}(a), at the sampled noise level closest to 60\% mean window-target accuracy (actual 63.8\%). S, D, I and WER are errors per 100 reference words, averaged over five seeds; SD is the sample standard deviation of WER in percentage points. Bold 0.45 is the unchanged released setting.}
+\label{tab:seg}
+\end{table}
+
+\section{Discussion}
+\paragraph{Why a closed vocabulary worked here.} The 21-sign model achieved approximately 56\% exact output in the new replay test, while the archived How2Sign run achieved 96.4\% WER. A clip with one known sign provides the network with a direct target, and a sentence with no timing requires the network to determine the alignment from very few target points. This is not a controlled comparison of the two designs, but rather a practical observation of the runs because they are different in task, data source, amount of data, and vocabulary size. It is a viable project scope at our scale to have a smaller, well labeled vocabulary with fingerspelling for other words and still leave a lot of recognition errors.
+
+\paragraph{What goes wrong with WHAT.} WHAT is signed with both palms up and a small side to side shake. Its hand shape is near the relaxed open hand, its movement is small (after shoulder normalisation); its facial component is not represented in our features. The new confusion matrix has been updated with BOOK for all three WHAT trials. It also has no output in all three trials of WANT. These observations determine the difference between substitutions and omissions, but three examples per sign are not sufficient to determine the cause.
+
+\paragraph{Signer identity in the data.} During the writing of this paper, we noticed that four WLASL signers had two names, but they differed only in the case of the letters (e.g.\ WL115 and wl115). The training script holds out one stored signer ID at a time for its unseen-signer test, so case-duplicated IDs could place the same physical person in both training and test groups. The 48 source IDs thus represent at most 44 people, and the IDs have to be combined before reporting on any signer-disjoint result. The storage of normalisation statistics also indicates that the other hand slot is only filled 37\% of the time while the first hand slot is filled 64\% of the time, which means that most of our signs are effectively one handed.
+
+\paragraph{Wrong words versus missing words.} Repetition can be caused by a missing word, and a wrong word can alter the meaning of a sentence. There are more deletions than substitutions in the recorded replay. The results show that a lower threshold of 0.35 increases the number of substitutions to 22.4 and decreases the number of deletions to 18.5 per 100 reference words, while the number of insertions rises from 2.1 to 7.1 (Tab.~\ref{tab:seg}). This does not warrant picking a deployed threshold from the test set or the simulator alone. The thresholds released are the same.
+
+\section{Limitations}
+\label{sec:limits}
+The new word test consists of 63 clips (three clips per sign), and has a broad interval in clip level (43.3--67.2\%). All clips refer to one signer ID which has not been confirmed as physically independent from training signers. Landmark replay resets and flushes at a known boundary, not at an unknown boundary continuous signing or a live camera-to-text demonstration. There are no original training recordings, so there is no ability for independent verification of overlap. The original 52-clip score is no longer used. We did not perform the SVM, MLP and TCN word comparison that was promised in Term I; duplicate training IDs must be merged before that comparison. The word model was trained just once and no variance is reported on the training seeds. Historic letter and How2Sign scores are maintained in logs but not rerun experiments: historical evaluation inputs are missing and the evaluation is performed with the letter split from the seen signers. End-to-end latency is not measured; CPU timings are archived measurements that exclude MediaPipe. The study that has been reconstructed is a synthetic one, and does not recover the original study, but substitutes it. Finally, the system is not a replacement for an interpreter as it ignores the face and reads only 21 signs.
+
+\section{Conclusion}
+We built a webcam ASL reader for 21 word signs with a fingerspelling mode. A new, reproducible 63-clip landmark-replay test gives 55.6\% exact output (35/63) and 44.4\% WER, with known clip boundaries. Archived measurements put the network below 2\,ms per window, while the archived How2Sign run remains a negative result. The reconstructed decoder study exposes threshold and confidence trade-offs without establishing live recognition quality. Next steps are to merge duplicated signer IDs, run the planned signer-disjoint model comparison, collect a larger test across verified participants, measure live end-to-end behaviour, and validate decoder thresholds on separate real recordings.
+
+{\small
+\bibliographystyle{ieeenat_fullname}
+\bibliography{main}
+}
+\end{document}

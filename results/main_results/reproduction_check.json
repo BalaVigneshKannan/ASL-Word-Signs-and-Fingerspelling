@@ -1,0 +1,28 @@
+{
+  "word_replay_matches_supplied_evidence": true,
+  "main_table": [
+    {
+      "method": "Constant word (HELLO)",
+      "clips": 63,
+      "correct": 3,
+      "exact_output_percent": 4.761904761904762,
+      "ci_low_percent": 1.63261688679956,
+      "ci_high_percent": 13.090967837906073,
+      "wer_percent": 95.23809523809524,
+      "scope": "descriptive constant-output reference; no training; first frozen vocabulary word"
+    },
+    {
+      "method": "Frozen TCN + released decoder",
+      "clips": 63,
+      "correct": 35,
+      "exact_output_percent": 55.55555555555556,
+      "ci_low_percent": 43.319638238682344,
+      "ci_high_percent": 67.1529039881082,
+      "wer_percent": 44.44444444444444,
+      "scope": "recorded-landmark replay, one known-boundary word per clip; not live end-to-end accuracy"
+    }
+  ],
+  "historical_letter_experiments_reproduced": false,
+  "historical_how2sign_experiment_reproduced": false,
+  "scope": "revised main word-results table only; historical rows excluded from experimental reproduction claims"
+}

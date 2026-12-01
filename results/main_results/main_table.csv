@@ -1,0 +1,3 @@
+method,clips,correct,exact_output_percent,ci_low_percent,ci_high_percent,wer_percent,scope
+Constant word (HELLO),63,3,4.761904761904762,1.63261688679956,13.090967837906073,95.23809523809524,descriptive constant-output reference; no training; first frozen vocabulary word
+Frozen TCN + released decoder,63,35,55.55555555555556,43.319638238682344,67.1529039881082,44.44444444444444,"recorded-landmark replay, one known-boundary word per clip; not live end-to-end accuracy"

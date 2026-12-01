@@ -1,0 +1,8 @@
+completed word test
+recorded-landmark replay, one known-boundary word per clip; not live end-to-end accuracy
+Exact output: 35/63 = 55.6% (95% Wilson CI 43.3-67.2%)
+Replay WER: 44.4%
+Planned test complete: True
+All 21 word classes present: True
+Signer ID separation does not establish physical-person independence.
+See summary.json for training-overlap limitations, hashes and capture exclusions.

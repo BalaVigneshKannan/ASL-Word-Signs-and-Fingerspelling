@@ -1,0 +1,153 @@
+\documentclass[10pt,twocolumn,letterpaper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[pagenumbers]{cvpr}
+\input{preamble}
+\definecolor{cvprblue}{rgb}{0.21,0.49,0.74}
+\usepackage[breaklinks,colorlinks,allcolors=cvprblue]{hyperref}
+\usepackage{amsmath,amssymb,booktabs,graphicx,array}
+\def\confName{CVPR}
+\def\confYear{2027}
+\renewcommand{\thesection}{S\arabic{section}}
+\renewcommand{\thetable}{S\arabic{table}}
+\renewcommand{\thefigure}{S\arabic{figure}}
+\title{Reading ASL Word Signs and Fingerspelling from a Laptop Webcam:\\
+A Small MediaPipe and Temporal-ConvNet Pipeline and What Its Runs Show}
+\author{Supplementary Material}
+\begin{document}
+\maketitle
+
+This document gives implementation details, archived model evidence and additional results for the revised main paper. Section, table and figure numbers starting with S belong to this document; other numbers refer to the main paper. The new 63-clip word test and reconstructed decoder study replace the lost original records. Historical letter and How2Sign experiments were not rerun.
+
+\section{Implementation details}
+\begin{table}[!ht]
+\centering\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}p{3.0cm}p{4.8cm}@{}}
+\toprule
+Setting & Value\\
+\midrule
+Clip / window / stride & 60 / 40 / 3 frames at 30 fps\\
+Minimum hand frames & 20 per window (not for REST)\\
+Per-frame input & 209 shape and position + 28 motion\\
+TCN width, blocks, dilations & 128, 3, (1, 2, 4), kernel 3\\
+Dropout & 0.2\\
+Optimiser & AdamW, lr $2{\times}10^{-3}$, wd $10^{-4}$\\
+Schedule, epochs, batch & cosine, 30, 128\\
+Loss & cross-entropy, label smoothing 0.1\\
+Augmented copies per clip & 3\\
+Finger / palm length factor & $\pm10\%$ / $\pm8\%$\\
+3D hand rotation & up to $18^\circ$ (roll $\times0.6$)\\
+Body rotation / scale / shift & $\pm8^\circ$ / 0.9--1.1 / $\sigma=15$ px\\
+Speed change & 0.8--1.25\\
+Transition windows (REST) & cut at 35--65\% of the window\\
+Decoder EMA / commit / frames & 0.35 / 0.85 / 12\\
+Segment threshold / min.\ length & 0.45 / 6 frames\\
+Letter clip / stable / confidence & 15 / 8 frames / 0.55\\
+Training-script random seed & 0\\
+\bottomrule
+\end{tabular}
+\caption{Settings recorded in the training scripts and released configuration. These are historical training settings and the frozen inference settings, not a new training run.}
+\label{tab:settings}
+\end{table}
+
+Table~\ref{tab:settings} lists the word-model and decoder settings. The released thresholds were unchanged for the new test. Hands are mirrored for left-handed signers before features are computed, and a frame without a pose keeps the last good shoulder reference, so a short tracking dropout does not move the body frame.
+
+\paragraph{Features in more detail.} Inside each hand slot the 88 shape values are computed after placing the wrist at the origin and dividing by the mean wrist-to-knuckle distance: 63 joint coordinates, 15 flexion angles (three per finger, divided by $\pi$) and the 10 distances between fingertips. The 22 pose values are the $x,y$ positions of nose, both eyes, both mouth corners, shoulders, elbows and wrists relative to the shoulder centre, divided by shoulder width. The 28 motion values are frame differences of those 22 pose values, the two palm positions and the palm-to-palm vector.
+
+\section{Letter models}
+\paragraph{First comparison (archived).} The SVM, random forest and MLP were trained on 74-dimensional letter features from our recordings of A--Z, with four augmented copies of each training recording (rotation about $\pm15^\circ$, scale 0.85--1.15 and small jitter). The split is by recording, stratified by letter. Table~\ref{tab:letters} retains per-letter scores from the saved classification log. The original recordings, split records and baseline checkpoints are absent, so this comparison cannot be independently rerun from the release. These models differ from the final shipped letter MLP.
+
+\begin{table}[!ht]
+\centering\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Letter (SVM) & Precision & Recall & Test clips\\
+\midrule
+G & 0.60 & 1.00 & 3\\
+P & 0.00 & 0.00 & 2\\
+Q & 1.00 & 0.50 & 2\\
+Y & 0.67 & 1.00 & 2\\
+\bottomrule
+\end{tabular}
+\caption{Archived SVM scores for letters with imperfect precision or recall. The saved log reports 47/50 correct for SVM and 50/50 for both random forest and MLP; these are historical, seen-signer results.}
+\label{tab:letters}
+\end{table}
+
+\paragraph{The shipped letter MLP.} The live-demo model was trained on a larger set: our recordings with twelve augmented copies each, plus the public ASLNow static-letter landmark pack. J and Z come only from our recordings because they require motion. The publisher's ASLNow dataset card specifies the MIT licence, and the upstream copyright and permission notice are included in the release.\footnote{ASLNow dataset card: \url{https://huggingface.co/datasets/sid220/asl-now-fingerspelling}.} The original packed training input and exact revision were not retained, so its byte-level provenance cannot be rechecked; no raw ASLNow records are shipped. The model has hidden layers of 128 and 64 units and was trained on 8,929 rows with 27 classes (26 letters and REST). The original selection script used a score rewarding confident correct letters and penalising confident wrong ones, but its comparison scores were not saved and are not reported. Figure~\ref{fig:letters} reads the training history stored in the shipped model. Its early-stopping split is 10\% of the training rows, including augmented copies; the best 98.2\% is an optimistic row-split score, not a held-out signer test.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{letter_curves.pdf}
+\caption{Archived training history of the shipped letter MLP: 85 epochs with early stopping. Curves are read from the saved model, without training again. The early-stopping row split reaches 98.2\%; it does not validate unseen signers.}
+\label{fig:letters}
+\end{figure}
+
+\section{The How2Sign run}
+The archived sentence-level model used the script's quick mode: How2Sign validation-split keypoints (OpenPose layout, 50 points per frame), split 90/10, a vocabulary of the 1,000 most frequent words plus blank and $\langle$unk$\rangle$, and CTC loss. Each frame becomes 184 position and shape values plus their change over time (368 inputs); the TCN has five residual blocks with dilations 1 to 16 and 96 channels. Figure~\ref{fig:how2sign} is the plot saved by the training script. The log reports best validation WER of 96.4\% at the first epoch, then about 99.6--100\%. The exact evaluation keypoints and split are unavailable, so the checkpoint, log and archived plot do not constitute a rerun. This model was not used in the final demo.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{how2sign_training.png}
+\caption{Archived CTC-loss and validation-WER plot from the How2Sign training run, copied unchanged from the saved report image. No new How2Sign training or evaluation was performed.}
+\label{fig:how2sign}
+\end{figure}
+
+\section{Reconstructed decoder simulation}
+\paragraph{Generator.} The original simulator was lost. The replacement uses seeds 0--4 and 200 sentences per seed, condition and noise level. Sentences contain 3--5 signs with no identical adjacent labels; each sign lasts 36--54 frames. Hands-down gaps last 12--18 frames, while visible transitions last 4--8 frames. Forty REST frames precede and follow each sentence. The causal window contains 40 frames. A word is its target only if it occupies at least 60\% of the window; otherwise the target is REST. With window class fractions $a_t$, the base distribution is $0.9a_t+0.1/22$, with transition-window evidence mapped to REST. Each word independently has probability $1/7$ of a fixed wrong-class swap within a sentence. Stationary AR(1) logit noise has $\rho=0.9$; its standard deviation is swept over $0,0.5,\ldots,4$. Accuracy includes all window targets, including REST boundaries. WER is pooled within seed; means and sample standard deviations are across seeds. All probabilities here are synthetic.
+
+\paragraph{Decoders.} Frame argmax writes each new word run. Run $\ge8$ retains a run only after eight consecutive frames. Commit-only and release use the released decoder class, the former with its end-of-segment path disabled. Every method receives the same probabilities and hands-visible signal. The frozen release thresholds remain unchanged outside the stated sensitivity sweep.
+
+\paragraph{Confidence ablation.} The pure-window value $0.9+0.1/22=0.904545$ is the smoothed training target, not an upper bound on network confidence. Figure~\ref{fig:confidence} temperature-scales the same noisy logits so a clean pure window reaches $p=0.99$, while instantaneous argmax predictions remain unchanged. At noise $\sigma=2$, full-release WER changes from $51.4\pm1.5$\% to $47.9\pm0.8$\% with hands-down gaps, and from $50.6\pm2.2$\% to $44.9\pm2.7$\% with visible transitions. This tests synthetic confidence sensitivity, not the real model's calibration. It replaces the old unsupported claim that the release and run-length rules match at every accuracy under increased confidence.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{confidence_ablation.pdf}
+\caption{Reconstructed paired confidence ablation for full release at $\sigma=2$. Bars show mean WER across five seeds; error bars show one sample standard deviation. Window-target accuracy is unchanged by temperature scaling.}
+\label{fig:confidence}
+\end{figure}
+
+\paragraph{Threshold sweeps.} Figure~\ref{fig:segment} plots the new segment-threshold sweep underlying main-paper Table 5. Table~\ref{tab:commit} gives the commit sweep with visible transitions. Both use $\sigma=2$, the sampled setting closest to 60\% mean window-target accuracy: actual 63.8\% with gaps and 62.3\% with visible transitions. Lowering the segment threshold from 0.45 to 0.35 reduces deletions from 33.9 to 18.5 per 100 reference words, but increases substitutions from 15.5 to 22.4 and insertions from 2.1 to 7.1. These simulated trade-offs require separate real validation before changing deployed thresholds.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{segment_errors.pdf}
+\caption{Reconstructed segment-threshold sweep with hands-down gaps at 63.8\% mean window-target accuracy. Curves are mean edit counts per 100 reference words across five seeds. The vertical line marks the unchanged released threshold 0.45.}
+\label{fig:segment}
+\end{figure}
+
+\begin{table}[t]
+\centering\small\setlength{\tabcolsep}{4pt}
+\input{commit_table.tex}
+\caption{New commit-threshold sweep with visible transitions at 62.3\% mean window-target accuracy. S, D, I and WER are errors per 100 reference words, averaged across seeds. SD is the sample standard deviation of WER in percentage points. Bold 0.85 is the released setting.}
+\label{tab:commit}
+\end{table}
+
+\section{Reproducing the numbers}
+The code release includes the 63 new recordings, frozen checkpoints, capture manifest and outputs. From the installed repository root, the main-paper Table 3 is reproduced by:
+\begin{quote}\begin{minipage}{\linewidth}\small\ttfamily
+python reproduce\_main\_results.py
+\end{minipage}\end{quote}
+This reruns the recogniser and decoder, checks the recorded predictions and writes the new table. It does not train a model or recreate the missing historical experiment.
+
+Reproduce the synthetic study and compare its numerical outputs with:
+\begin{quote}\begin{minipage}{\linewidth}\small\ttfamily
+python decoder\_study.py\\
+\hspace*{1em}-{}-out results/decoder\_reproduction\\[2pt]
+python compare\_studies.py\\
+\hspace*{1em}results/decoder\_study\\
+\hspace*{1em}results/decoder\_reproduction
+\end{minipage}\end{quote}
+The displayed wrapped commands are each one shell command. The defaults are the full five-seed study. Generated CSVs include per-seed counts, aggregate metrics, configuration and output digests. Main-paper Figure 3 and Table 5 are generated by this study.
+
+Run \texttt{python} \path{paper/render_supplementary_figures.py} to render Figures S1--S4 and Tables S3--S4 from the included evidence. This renderer reads archived history or saved outputs; it does not rerun historical experiments. Original cloud timing traces and letter/How2Sign evaluation data remain missing. Main-paper Tables 2 and 4 include historical metadata and timings, explicitly labelled as such. The old supplementary script list is superseded by these actual packaged commands.
+
+\clearpage
+\section{New word-test detail}
+Table~\ref{tab:words} gives all per-word counts from the new balanced test. All 63 planned trials are retained, three per supported word, under one stored signer ID. The checkpoint and inference settings were frozen. Each clip is replayed as landmarks with state reset and an explicit flush at its known boundary. A clip succeeds only if its complete output is exactly the expected single word. The result is 35/63 (55.6\%; clip-level Wilson 95\% interval 43.3--67.2\%). Replay WER is 44.4\%: 7 substitutions, 18 deletions and 3 insertions over 63 reference words. WHAT emits BOOK in all three trials; WANT emits no word in all three. The manifest, per-clip predictions and full confusion matrix are included. Physical-person independence from training signers is unconfirmed, and this replay does not validate a live end-to-end demonstration.
+
+\begin{table}[!ht]
+\centering\small
+\input{word_table.tex}
+\caption{New recorded-landmark replay results, read from the included per-class CSV. Known clip boundaries are supplied to the decoder. Three trials per word are too few to establish a stable per-class or unseen-signer accuracy.}
+\label{tab:words}
+\end{table}
+\end{document}

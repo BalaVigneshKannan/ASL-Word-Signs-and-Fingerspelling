@@ -1,0 +1,97 @@
+{
+  "study": "RECONSTRUCTED simulation; not the lost original and not measured webcam accuracy",
+  "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "sentences_per_seed": 200,
+  "noise_sigmas": [
+    0,
+    0.5,
+    1,
+    1.5,
+    2,
+    2.5,
+    3,
+    3.5,
+    4
+  ],
+  "words_per_sentence": [
+    3,
+    5
+  ],
+  "frames_per_sign": [
+    36,
+    54
+  ],
+  "window_frames": 40,
+  "pause_gap_frames": [
+    12,
+    18
+  ],
+  "continuous_transition_frames": [
+    4,
+    8
+  ],
+  "boundary_rest_frames": 40,
+  "adjacent_repeated_labels": false,
+  "ar1_rho": 0.9,
+  "systematic_confusion_probability": 0.14285714285714285,
+  "label_smoothing": 0.1,
+  "clean_p": 0.9045454545454545,
+  "classes": [
+    "HELLO",
+    "THANK-YOU",
+    "PLEASE",
+    "SORRY",
+    "YES",
+    "NO",
+    "HELP",
+    "MY",
+    "NAME",
+    "YOU",
+    "I",
+    "WHAT",
+    "GOOD",
+    "WANT",
+    "EAT",
+    "DRINK",
+    "LOVE",
+    "STUDY",
+    "NOODLES",
+    "BOOK",
+    "MORE",
+    "REST"
+  ],
+  "window_target": "largest word share >= .6 in causal 40-frame window; otherwise REST",
+  "scored_frames": "all frames, including REST boundaries; not raw current-frame sign accuracy",
+  "base_distribution": ".9 * true window class fractions + .1/K; transition windows map to REST",
+  "confusions": "per sentence, each word has independent probability 1/7 of a fixed wrong-class swap",
+  "visibility": "false during pause gaps and boundary REST; true during continuous transitions",
+  "ar1_stationary_std": 1,
+  "baseline_handling": "all methods respect hands-down frames",
+  "aggregation": "WER from pooled edit counts within seed; mean and sample SD across seeds",
+  "decoder_source_sha256": "596792b260ef46ecf7f1ee52ac247394b8dbdf473d575ca7fa48ed30d80b18c0",
+  "metric_source_sha256": "182837abcf079d324505d9310dc492b314d36357f896575e9fc138849cdf7432",
+  "decoder_config_sha256": "a28712fe57e0e6b549a7d9d92f0fe2d8a68875df390a2ec08854924c3155e3ec",
+  "class_metadata_sha256": "18c15220ceeb4e05736b51f8d0ad494af870cbb56359ebbd21597cdb0bab4acc",
+  "release_parameters": {
+    "ema_alpha": 0.35,
+    "commit_threshold": 0.85,
+    "commit_frames": 12,
+    "segment_threshold": 0.45,
+    "minimum_segment_frames": 6
+  },
+  "study_source_sha256": "ae978e03c72e4e6b1bcc70d401d04db48dbb786415ddbd64695733075ec00c5c",
+  "python": "3.12.14",
+  "numpy": "2.5.5",
+  "joblib": "1.6.0",
+  "matplotlib": "3.11.2",
+  "created_utc": "2026-11-29T17:48:08.097415+00:00",
+  "measured_source_snapshot": "measured_source_snapshot.txt",
+  "figure_render_source_sha256": "c6ace79bf36c71b09d70f1e4ee5ed1ef7c7d3f18c9baff695ce21978b3a32421",
+  "figure_render_note": "Only figure dimensions and typography were revised after the numerical runs; all measured CSV values are unchanged."
+}

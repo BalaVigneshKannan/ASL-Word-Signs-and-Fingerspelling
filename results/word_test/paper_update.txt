@@ -1,0 +1,28 @@
+NEW WORD-TEST RESULTS - PAPER REPLACEMENT NOTE
+
+Use this together with results/decoder_study/paper_update.txt for the revised paper.
+The revised main and supplementary PDFs and LaTeX sources are included under paper/.
+
+Replace the lost 35/52 = 67.3% result with the NEW 35/63 = 55.6% recorded-landmark replay result.
+Replace the old 53.8-78.5% interval with 43.3-67.2%.
+Do not call this a recovered 52-clip test or a verified live-demo accuracy.
+Use results/main_results/main_table.tex for the revised reproducible word-results table. paper_row.tex is also provided for its TCN row; keep the replay label.
+
+METHODS / RESULTS PARAGRAPH:
+We collected a new, balanced test of 63 word-sign clips, with three trials for each of the 21 supported words. The recordings use one stored signer ID. The trained checkpoint and released inference settings were frozen. Each recording was replayed as saved landmarks through the feature extractor, word recognizer and sentence decoder, with the decoder reset between clips and explicitly flushed at each known clip boundary. A trial was correct only when its complete emitted sequence contained exactly the expected word. The system produced the exact expected output for 35 of 63 clips (55.6%; 95% Wilson interval 43.3-67.2%). Replay WER was 44.4%, comprising 7 substitutions, 18 deletions and 3 insertions over 63 reference words. All 63 planned trials were retained; there were no logged aborted capture attempts or zero-hand clips. This evaluates recorded-landmark replay, not unknown-boundary continuous signing, live end-to-end latency or a population of unseen signers.
+
+PER-WORD FINDINGS:
+WHAT emitted BOOK in all three trials (0/3 correct). WANT emitted no word in all three trials.
+NAME, GOOD and MORE were also 0/3. HELLO, YES, HELP, DRINK, STUDY and BOOK were each 3/3.
+Use per_class.csv and confusion_matrix.csv for complete counts rather than relying on these examples.
+
+LIMITATIONS:
+A different signer ID does not establish a physically unseen participant. Confirm the actual person with the team.
+Historical training clips are unavailable, so their overlap with the test cannot be independently ruled out.
+The clip-level Wilson interval does not measure uncertainty across a population of new signers.
+The live webcam demonstration remains a separate required assessment.
+
+EVIDENCE TO KEEP:
+data_test/manifest.json, all 63 NPZ recordings, predictions.csv, summary.json, confusion_matrix.csv,
+per_class.csv, report.txt, the frozen models and the inference-source hashes.
+The updated archive includes all 63 recordings, their manifest, predictions, model checkpoints and the reproducibility scripts.

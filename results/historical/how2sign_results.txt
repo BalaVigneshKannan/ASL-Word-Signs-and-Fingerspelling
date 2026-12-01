@@ -1,0 +1,123 @@
+Best validation WER: 0.9639
+Vocabulary: 1002 words
+
+REF: <unk> <unk> for <unk> <unk> <unk> around the house all those sort of things these birds have very very <unk> upper <unk> <unk> and so if you have any sort of <unk> it can <unk> their <unk>
+HYP: drawn florets both florets drawn <unk> drawn <unk> i <unk>
+
+REF: remember anything is possible with a little <unk>
+HYP: <unk>
+
+REF: to the small side of the <unk>
+HYP: moves <unk>
+
+REF: move on
+HYP: horse fireball lime clip down they
+
+REF: now i'm getting ready to use our <unk> to bring the <unk> balance down
+HYP: <unk> both <unk>
+
+REF: think about it if you have a <unk> attack if you are hit with <unk> what is that going to do to your <unk>
+HYP: <unk>
+
+REF: and what i'm talking about is no <unk> do you have any <unk> <unk> s to work with
+HYP: may drawn clip drawn wanted clip <unk> drawn <unk> drawn <unk> i you're orange <unk> drawn <unk> both <unk>
+
+REF: then you're going to add a couple <unk> of <unk> so have that <unk>
+HYP: both <unk> drawn <unk> drawn <unk> drawn center drawn center
+
+REF: i like to do a lot of back work because typically our <unk> is tight and our back is <unk> so it's nice to have muscle balance and do a lot of back work
+HYP: <unk>
+
+REF: <unk> go ahead and get down
+HYP: <unk> kinda <unk> drawn center clip
+
+REF: <unk> there's a <unk> problem <unk> it be <unk> <unk> or <unk> because the feral cats do an <unk> job and they would <unk> i'm <unk> to say be <unk>
+HYP: <unk>
+
+REF: that's good
+HYP: <unk>
+
+REF: they were down in <unk> <unk> <unk> of course where the <unk> was shot
+HYP: they wanted i bird drawn you're advanced drawn <unk> applied <unk> advanced <unk> develop may a center clip
+
+REF: a squat position close together doesn't work very well
+HYP: <unk> bent may <unk>
+
+REF: there's also <unk> in between depending on the <unk> you're <unk> to do
+HYP: drawn <unk> weight <unk> both <unk> exhale <unk>
+
+REF: so you see if i was <unk> as i am <unk> i am putting most of the weight on my <unk> and i am moving my body and i am moving my arms and my shoulders
+HYP: <unk> function <unk>
+
+REF: then what i like to do is go on with my <unk> <unk> <unk>
+HYP: <unk>
+
+REF: and i got <unk> as an <unk> on <unk> vice
+HYP: <unk>
+
+REF: you had <unk> as the key point
+HYP: <unk>
+
+REF: a technique we have <unk> several times before
+HYP: <unk>
+
+REF: the other thing that you want to prepare for is <unk>
+HYP: <unk>
+
+REF: different <unk> this is a <unk> <unk> you can turn on <unk> the <unk> <unk> on it
+HYP: <unk> advanced <unk>
+
+REF: go to the top
+HYP: <unk> clip can <unk> drawn <unk> drawn
+
+REF: does it take place over <unk> <unk> day or <unk> day or <unk>
+HYP: <unk>
+
+REF: we can really start touching up the black
+HYP: <unk>
+
+REF: to run that macro from excel macro from access hold down the <unk> key on the <unk>
+HYP: drawn <unk>
+
+REF: let the wrist do all the <unk>
+HYP: <unk>
+
+REF: other things you might run into is a <unk> pole
+HYP: <unk>
+
+REF: so that's something that you run the <unk> of is your audience not staying with you
+HYP: <unk>
+
+REF: the <unk> is not <unk> <unk> i mean it would still break and when you <unk> it it has a nice <unk> to it
+HYP: it <unk> it <unk>
+
+REF: and what i'd like to do is <unk> the <unk> for you and kind of just talk through the <unk> as you're <unk> me do this
+HYP: <unk>
+
+REF: it's going to help <unk> your <unk> and it's going to help you <unk> your movement maintaining your <unk> and also add some <unk>
+HYP: <unk>
+
+REF: also you also want to take into <unk> the <unk>
+HYP: <unk> tall
+
+REF: lay them gently over the rest of the hair and then let them go you would do this with each section
+HYP: <unk>
+
+REF: let me add some more
+HYP: i <unk> drawn florets
+
+REF: there's our <unk> <unk>
+HYP: drawn florets <unk> drawn <unk> i <unk> drawn
+
+REF: you might <unk> it looks like it's a little <unk>
+HYP: <unk> may <unk> orange advanced
+
+REF: and then take some baking soda and <unk> it <unk> over the foil
+HYP: <unk> drawn <unk>
+
+REF: so if you're taking this a little more <unk> so when you're shooting the three point shot you <unk> for the wind and there you go just like that you take the shot
+HYP: both <unk> i <unk>
+
+REF: so we are <unk> heating up the oil and at this point you are going to want to be very very careful unless you <unk> the <unk> fat yourself
+HYP: i <unk> fairly
+

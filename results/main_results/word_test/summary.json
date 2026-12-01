@@ -1,0 +1,161 @@
+{
+  "measurement": "recorded-landmark replay, one known-boundary word per clip; not live end-to-end accuracy",
+  "created_utc": "2026-11-29T18:31:13.262616+00:00",
+  "python": "3.12.14",
+  "status": "completed word test",
+  "synthetic_inputs_present": false,
+  "model_hashes": {
+    "meta.json": "18c15220ceeb4e05736b51f8d0ad494af870cbb56359ebbd21597cdb0bab4acc",
+    "tcn.pt": "517b08cf35d0c5ebbe3361783c00623da341aa321ab09a181de4a8b317c73f25"
+  },
+  "correct": 35,
+  "total": 63,
+  "inference_hashes": {
+    "word_data.py": "596792b260ef46ecf7f1ee52ac247394b8dbdf473d575ca7fa48ed30d80b18c0",
+    "word_features.py": "8a499714b255d0e478704b375edaa263592d39a291468ad3afcae7e1672a8d15",
+    "features.py": "67b9f1b94960c500e13f84f00fd75c53eb9bb316c29ce4d93541061e2c7dab63",
+    "words_config.py": "a28712fe57e0e6b549a7d9d92f0fe2d8a68875df390a2ec08854924c3155e3ec",
+    "models.py": "d3aea59bbe2a4f5aa6241e7864c8cb4750c7785dce1f4e944674eec7f3e02305"
+  },
+  "exact_output_rate": 0.5555555555555556,
+  "wilson_95": [
+    0.43319638238682345,
+    0.671529039881082
+  ],
+  "wer": 0.4444444444444444,
+  "edit_counts": {
+    "substitutions": 7,
+    "deletions": 18,
+    "insertions": 3,
+    "reference_words": 63,
+    "errors": 28
+  },
+  "per_class": {
+    "HELLO": {
+      "correct": 3,
+      "total": 3,
+      "exact_output_rate": 1.0
+    },
+    "THANK-YOU": {
+      "correct": 1,
+      "total": 3,
+      "exact_output_rate": 0.3333333333333333
+    },
+    "PLEASE": {
+      "correct": 2,
+      "total": 3,
+      "exact_output_rate": 0.6666666666666666
+    },
+    "SORRY": {
+      "correct": 2,
+      "total": 3,
+      "exact_output_rate": 0.6666666666666666
+    },
+    "YES": {
+      "correct": 3,
+      "total": 3,
+      "exact_output_rate": 1.0
+    },
+    "NO": {
+      "correct": 2,
+      "total": 3,
+      "exact_output_rate": 0.6666666666666666
+    },
+    "HELP": {
+      "correct": 3,
+      "total": 3,
+      "exact_output_rate": 1.0
+    },
+    "MY": {
+      "correct": 1,
+      "total": 3,
+      "exact_output_rate": 0.3333333333333333
+    },
+    "NAME": {
+      "correct": 0,
+      "total": 3,
+      "exact_output_rate": 0.0
+    },
+    "YOU": {
+      "correct": 2,
+      "total": 3,
+      "exact_output_rate": 0.6666666666666666
+    },
+    "I": {
+      "correct": 1,
+      "total": 3,
+      "exact_output_rate": 0.3333333333333333
+    },
+    "WHAT": {
+      "correct": 0,
+      "total": 3,
+      "exact_output_rate": 0.0
+    },
+    "GOOD": {
+      "correct": 0,
+      "total": 3,
+      "exact_output_rate": 0.0
+    },
+    "WANT": {
+      "correct": 0,
+      "total": 3,
+      "exact_output_rate": 0.0
+    },
+    "EAT": {
+      "correct": 2,
+      "total": 3,
+      "exact_output_rate": 0.6666666666666666
+    },
+    "DRINK": {
+      "correct": 3,
+      "total": 3,
+      "exact_output_rate": 1.0
+    },
+    "LOVE": {
+      "correct": 2,
+      "total": 3,
+      "exact_output_rate": 0.6666666666666666
+    },
+    "STUDY": {
+      "correct": 3,
+      "total": 3,
+      "exact_output_rate": 1.0
+    },
+    "NOODLES": {
+      "correct": 2,
+      "total": 3,
+      "exact_output_rate": 0.6666666666666666
+    },
+    "BOOK": {
+      "correct": 3,
+      "total": 3,
+      "exact_output_rate": 1.0
+    },
+    "MORE": {
+      "correct": 0,
+      "total": 3,
+      "exact_output_rate": 0.0
+    }
+  },
+  "all_word_classes_present": true,
+  "planned_trials": 63,
+  "plan_complete": true,
+  "aborted_capture_attempts": 0,
+  "zero_hand_clips_retained": 0,
+  "audit": {
+    "test_signer_ids": [
+      "new_person_01"
+    ],
+    "overlapping_signer_ids": [],
+    "signer_id_check": "disjoint IDs",
+    "physical_signer_independence": "must be confirmed by the team; IDs cannot prove identity",
+    "training_files_checked": 0,
+    "historical_training_clip_overlap": "not independently verifiable: historical training clips are unavailable"
+  },
+  "protocol": {
+    "reset_between_clips": true,
+    "boundary": "explicit end-of-clip flush",
+    "minimum_confidence_and_decoder": "unchanged release settings",
+    "low_tracking_clips": "retained"
+  }
+}
