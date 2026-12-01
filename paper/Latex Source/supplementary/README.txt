@@ -1,4 +1,4 @@
-UPDATED SUPPLEMENTARY LATEX SOURCE
+SUPPLEMENTARY LATEX SOURCE
 
 Compile main.tex with tectonic or a standard LaTeX workflow (latexmk -pdf main.tex).
 cvpr.sty and preamble.tex are included. This source was reconstructed from the
